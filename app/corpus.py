@@ -137,11 +137,13 @@ DOCS = [
         "eventos": [],
         "promos": [],
         "texto": _pad(
-            "Aguardiente Amarillo de Manzanares servido en shot de 60 ml o media. Precio shot "
-            "8000, media 45000. Solo zona bar y solo mayores de 18 años. El documento y la "
-            "fecha de nacimiento del cliente deben validarse. No se vende para llevar después "
-            "de las 11 p.m. Maridaje sugerido con empanadas de pipián. Es la bebida alcohólica "
-            "más asociada a la identidad regional del gastrobar."
+            "Tipo de aguardiente en carta: Aguardiente Amarillo de Manzanares (única marca "
+            "de aguardiente que se vende en el gastrobar). Servido en shot de 60 ml o media. "
+            "Precio shot 8000, media 45000. Solo zona bar y solo mayores de 18 años. El "
+            "documento y la fecha de nacimiento del cliente deben validarse. No se vende "
+            "para llevar después de las 11 p.m. Maridaje sugerido con empanadas de pipián. "
+            "Es la bebida alcohólica más asociada a la identidad regional del gastrobar. "
+            "Respuesta corta: el aguardiente que hay es Amarillo de Manzanares."
         ),
     },
     {
