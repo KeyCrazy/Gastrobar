@@ -22,7 +22,8 @@ services:
       retries: 20
 
   jupyter:
-    image: lab-pgvector-jupyter:1.0
+    build: ./jupyter
+    image: gastrobar-jupyter:1.0
     container_name: gastrobar_e2_jupyter
     restart: unless-stopped
     depends_on:
@@ -30,9 +31,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-bd-relacionales}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
-      LLM_MODEL: ${LLM_MODEL:-llama-3.3-70b-versatile}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
       JUPYTER_TOKEN: ${JUPYTER_TOKEN:-bd-relacionales}
       PYTHONPATH: /home/estudiante/trabajo
     ports:
@@ -43,11 +44,9 @@ services:
       - ./data:/home/estudiante/trabajo/data
       - ./outputs:/home/estudiante/trabajo/outputs
       - ./schema.sql:/home/estudiante/trabajo/schema.sql:ro
-      - lab_hf:/home/estudiante/.cache/huggingface
+      - hf_cache:/home/estudiante/.cache/huggingface
     command: ["sh", "-c", "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --IdentityProvider.token=\"${JUPYTER_TOKEN}\" --ServerApp.root_dir=/home/estudiante/trabajo"]
 
 volumes:
   gastrobar_e2_pgdata:
-  lab_hf:
-    external: true
-    name: lab-pgvector-multimodal_modelos_hf
+  hf_cache:
