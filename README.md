@@ -2,21 +2,54 @@
 
 Sistema híbrido relacional-vectorial (PostgreSQL + pgvector) con chunking ×3, CLIP, RAG (Groq) y métricas tipo RAGAS.
 
-## Lo único que debes hacer tú
+## Requisitos
 
-1. **Abre Docker Desktop** y espera a que diga **Engine running**.
-2. (Opcional) Llave de Groq en `.env`: https://console.groq.com/keys  
-   Sin llave igual corre la ingesta y las consultas; el LLM y RAGAS-judge quedan en modo reducido.
-3. En PowerShell, **dentro de esta carpeta**:
+* Git
+* Docker Desktop (Engine running)
+
+## Arranque rápido
+
+1. (Opcional) Copia `.env.example` → `.env` y pon tu `GROQ_API_KEY` (https://console.groq.com/keys).
+2. En PowerShell, dentro de esta carpeta:
 
 ```powershell
-cd "C:\Users\user\OneDrive\Desktop\bases de datos\kk"
-docker compose up -d --build
+docker compose up -d
 ```
 
-4. Abre **http://localhost:8890** (token: `bd-relacionales`).
-5. En Jupyter: `notebooks/00_entrega2_pipeline.ipynb` → **Run All**.
+3. Abre **http://localhost:8890** (token: `bd-relacionales`).
+4. En Jupyter: `notebooks/00_entrega2_pipeline.ipynb` → **Run All**.
 
-La primera vez descarga modelos (~1.6 GB) y puede tardar **15–30 min**. Al terminar, `outputs/` tiene JSON y el script del informe arma el Word/PDF.
+La primera vez descarga modelos y puede tardar. Resultados en `outputs/` (local, no versionado).
 
-Puertos: Postgres **5434**, Jupyter **8890** (no chocan con el laboratorio 5433/8888).
+## Puertos y conexión
+
+| Servicio  | Puerto host |
+|-----------|-------------|
+| Postgres  | **5434**    |
+| Jupyter   | **8890**    |
+
+* Usuario BD: `estudiante`
+* Password: ver `.env` / `.env.example`
+* Base: `gastrobar`
+
+## Estructura relevante
+
+```text
+.
+├── app/                 # seed, ingest, queries, RAG, evaluate
+├── notebooks/           # pipeline Entrega 2
+├── data/imagenes/       # catálogo CLIP
+├── schema.sql           # esquema completo
+├── docker-compose.yml
+├── sql/schema.sql       # schema histórico del remoto (si aplica)
+└── README.md
+```
+
+## Comandos útiles
+
+```powershell
+docker compose stop
+docker compose down -v
+docker compose up -d
+docker compose logs -f
+```
