@@ -1,55 +1,67 @@
 # Gastrobar — Entrega 2
 
-Sistema híbrido relacional-vectorial (PostgreSQL + pgvector) con chunking ×3, CLIP, RAG (Groq) y métricas tipo RAGAS.
+PostgreSQL + pgvector · chunking ×3 · CLIP · RAG (Groq) · métricas tipo RAGAS
 
-## Requisitos
+## Para el profesor (lo más corto)
 
-* Git
-* Docker Desktop (Engine running)
-
-## Arranque rápido
-
-1. (Opcional) Copia `.env.example` → `.env` y pon tu `GROQ_API_KEY` (https://console.groq.com/keys).
-2. En PowerShell, dentro de esta carpeta:
+1. Instalar / abrir **Docker Desktop** (Engine running).
+2. En esta carpeta, doble clic en **`start.bat`**  
+   o en PowerShell:
 
 ```powershell
-docker compose up -d
+.\start.ps1
 ```
 
-3. Abre **http://localhost:8890** (token: `bd-relacionales`).
-4. En Jupyter: `notebooks/00_entrega2_pipeline.ipynb` → **Run All**.
+3. Se abre el navegador en Jupyter. Abre  
+   `notebooks/00_entrega2_pipeline.ipynb` → **Run → Run All Cells**.
 
-La primera vez descarga modelos y puede tardar. Resultados en `outputs/` (local, no versionado).
+Listo. No hace falta configurar nada más para ver el sistema.
 
-## Puertos y conexión
+| Dato | Valor |
+|------|--------|
+| URL | http://localhost:8890/lab?token=bd-relacionales |
+| Token | `bd-relacionales` |
+| Postgres | localhost:**5434** · user `estudiante` · pass `gastrobar.123` · db `gastrobar` |
 
-| Servicio  | Puerto host |
-|-----------|-------------|
-| Postgres  | **5434**    |
-| Jupyter   | **8890**    |
+### Demo sin abrir Jupyter (opcional)
 
-* Usuario BD: `estudiante`
-* Password: ver `.env` / `.env.example`
-* Base: `gastrobar`
+Con los contenedores arriba:
 
-## Estructura relevante
-
-```text
-.
-├── app/                 # seed, ingest, queries, RAG, evaluate
-├── notebooks/           # pipeline Entrega 2
-├── data/imagenes/       # catálogo CLIP
-├── schema.sql           # esquema completo
-├── docker-compose.yml
-├── sql/schema.sql       # schema histórico del remoto (si aplica)
-└── README.md
+```powershell
+.\demo.ps1
 ```
 
-## Comandos útiles
+Eso corre seed → ingesta → SQL/vectorial → evaluación y deja JSON en `outputs/`.
+
+### LLM (opcional)
+
+Sin llave Groq igual corren SQL, vectores e imágenes. Para respuestas LLM más completas, edita `.env` y pon `GROQ_API_KEY` (https://console.groq.com/keys). El script ya crea `.env` solo.
+
+---
+
+## Si ya clonaste el repo
+
+```powershell
+git clone https://github.com/KeyCrazy/Gastrobar.git
+cd Gastrobar
+.\start.ps1
+```
+
+## Parar / reiniciar
 
 ```powershell
 docker compose stop
 docker compose down -v
-docker compose up -d
-docker compose logs -f
+docker compose up -d --build
+```
+
+## Estructura
+
+```text
+app/          seed, ingest, queries, RAG, evaluate
+notebooks/    pipeline Entrega 2
+data/         imágenes CLIP
+schema.sql    esquema completo
+start.ps1     arranque 1 clic
+demo.ps1      pipeline automático
 ```
