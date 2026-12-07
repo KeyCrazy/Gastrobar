@@ -1,0 +1,19 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+data/generated/
+outputs/
+hf_cache/
+*.log
+
+# guion, explicaciones, guías y material auxiliar (no van al repo)
+Guion_Expo*
+Explicacion_Entrega*
+guia-estudio*
+guia-academia*
+apuntes-conversacion*
+_build_entrega*
+_proyecto_rubrica.txt

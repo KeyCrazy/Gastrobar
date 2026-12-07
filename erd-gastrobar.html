@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ERD Chen · Gastrobar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f3f5f7;
+      --paper: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #374151;
+      --entity-stroke: #0b4f6c;
+      --entity-fill: #e8f4fa;
+      --rel-stroke: #b45309;
+      --rel-fill: #fff7ed;
+      --assoc-stroke: #5b21b6;
+      --assoc-fill: #f3e8ff;
+      --oval-stroke: #1f2937;
+      --oval-fill: #fffbeb;
+      --zone: #f8fafc;
+      --zone-line: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Source Sans 3", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; flex-wrap: wrap; gap: 12px 16px;
+      align-items: center; justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(255,255,255,.94);
+      border-bottom: 1px solid #e5e7eb;
+      backdrop-filter: blur(8px);
+    }
+    h1 {
+      margin: 0;
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 1.35rem; font-weight: 600;
+    }
+    .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .tabs, .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      appearance: none; border: 1px solid #d1d5db; background: #fff;
+      color: var(--ink); border-radius: 8px; padding: 8px 12px;
+      font: 600 13px/1 "Source Sans 3", sans-serif; cursor: pointer;
+    }
+    button:hover { border-color: #9ca3af; background: #f9fafb; }
+    button.active { background: #0b4f6c; border-color: #0b4f6c; color: #fff; }
+    button.primary { background: #111827; border-color: #111827; color: #fff; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 14px 18px;
+      padding: 12px 20px; border-bottom: 1px solid #e5e7eb;
+      background: #fff; font-size: 12.5px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .box { width: 22px; height: 14px; border: 2px solid var(--entity-stroke); background: var(--entity-fill); border-radius: 2px; }
+    .dia { width: 12px; height: 12px; border: 2px solid var(--rel-stroke); background: var(--rel-fill); transform: rotate(45deg); }
+    .both { width: 26px; height: 16px; border: 2px solid var(--assoc-stroke); background: var(--assoc-fill); border-radius: 2px; position: relative; }
+    .both::after {
+      content: ""; position: absolute; inset: 2px 6px;
+      border: 1.5px solid var(--assoc-stroke); transform: rotate(45deg); background: #fff;
+    }
+    .oval { width: 24px; height: 12px; border: 1.5px solid var(--oval-stroke); background: var(--oval-fill); border-radius: 999px; }
+    main { padding: 18px 16px 40px; overflow: auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .sheet {
+      width: fit-content; margin: 0 auto; background: var(--paper);
+      border: 1px solid #e5e7eb; border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.06); overflow: hidden;
+    }
+    .sheet-head { padding: 16px 22px 10px; border-bottom: 1px solid #f3f4f6; }
+    .sheet-head h2 { margin: 0; font-size: 1.05rem; font-family: "Source Serif 4", Georgia, serif; }
+    .sheet-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    svg { display: block; background: #fff; }
+    .hint { max-width: 920px; margin: 14px auto 0; color: var(--muted); font-size: 13px; text-align: center; }
+    @media print {
+      header, .legend, .hint { display: none !important; }
+      body, main { background: #fff; padding: 0; }
+      .sheet { box-shadow: none; border: none; border-radius: 0; }
+      .panel { display: none !important; page-break-after: always; }
+      .panel.active, .panel.print { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ERD Gastrobar · Notación Chen</h1>
+      <p class="sub">Rectángulo = entidad · Rombo = relación · Rectángulo+rombo = asociativa · Óvalo = atributo (subrayado = PK)</p>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="actions">
+      <button id="zoomOut">−</button>
+      <button id="zoomReset">100%</button>
+      <button id="zoomIn">+</button>
+      <button class="primary" id="printBtn">Exportar PDF</button>
+    </div>
+  </header>
+
+  <div class="legend">
+    <span><i class="box"></i> Entidad fuerte</span>
+    <span><i class="dia"></i> Relación</span>
+    <span><i class="both"></i> Entidad asociativa</span>
+    <span><i class="oval"></i> Atributo / PK</span>
+    <span>Línea continua = obligatoria · punteada = opcional</span>
+  </div>
+
+  <main id="main"></main>
+  <p class="hint">Cada pestaña es un módulo. Layout amplio para lectura y entrega.</p>
+
+  <script>
+    const NS = "http://www.w3.org/2000/svg";
+    const C = {
+      entityStroke: "#0b4f6c", entityFill: "#e8f4fa",
+      relStroke: "#b45309", relFill: "#fff7ed",
+      assocStroke: "#5b21b6", assocFill: "#f3e8ff",
+      ovalStroke: "#1f2937", ovalFill: "#fffbeb",
+      line: "#374151", muted: "#6b7280", ink: "#111827",
+      zone: "#f8fafc", zoneLine: "#cbd5e1"
+    };
+
+    function svgEl(name, attrs = {}, text) {
+      const n = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (text != null) n.textContent = text;
+      return n;
+    }
+
+    function orthoPath(x1, y1, x2, y2, mode = "hv") {
+      if (mode === "vh") {
+        const midY = (y1 + y2) / 2;
+        return `M ${x1} ${y1} L ${x1} ${midY} L ${x2} ${midY} L ${x2} ${y2}`;
+      }
+      if (mode === "h" || mode === "v") return `M ${x1} ${y1} L ${x2} ${y2}`;
+      const midX = (x1 + x2) / 2;
+      return `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+    }
+
+    function sidePoint(node, side) {
+      const w = node.w, h = node.h;
+      switch (side) {
+        case "l": return { x: node.x - w / 2, y: node.y };
+        case "r": return { x: node.x + w / 2, y: node.y };
+        case "t": return { x: node.x, y: node.y - h / 2 };
+        case "b": return { x: node.x, y: node.y + h / 2 };
+        default: return { x: node.x, y: node.y };
+      }
+    }
+
+    function attrSlots(count, dir = "b") {
+      // Fan attributes around entity; dir avoids colliding with vertical/horizontal links
+      if (dir === "l" || dir === "r") {
+        const sign = dir === "l" ? -1 : 1;
+        const slots = [];
+        const start = -((count - 1) * 34) / 2;
+        for (let i = 0; i < count; i++) {
+          slots.push({ dx: sign * 118, dy: start + i * 34, side: dir });
+        }
+        return slots;
+      }
+      if (dir === "t") {
+        if (count <= 1) return [{ dx: 0, dy: -52, side: "t" }];
+        const slots = [];
+        const spread = (count - 1) * 78;
+        const x0 = -spread / 2;
+        for (let i = 0; i < count; i++) slots.push({ dx: x0 + i * 78, dy: -52, side: "t" });
+        return slots;
+      }
+      // bottom (default)
+      if (count <= 1) return [{ dx: 0, dy: 52, side: "b" }];
+      if (count === 2) return [
+        { dx: -70, dy: 52, side: "b" },
+        { dx: 70, dy: 52, side: "b" }
+      ];
+      if (count === 3) return [
+        { dx: -90, dy: 52, side: "b" },
+        { dx: 0, dy: 68, side: "b" },
+        { dx: 90, dy: 52, side: "b" }
+      ];
+      const slots = [];
+      const cols = Math.min(count, 4);
+      const rows = Math.ceil(count / cols);
+      let i = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols && i < count; c++, i++) {
+          const spread = (cols - 1) * 78;
+          const x0 = -spread / 2;
+          slots.push({ dx: x0 + c * 78, dy: 52 + r * 40, side: "b" });
+        }
+      }
+      return slots;
+    }
+
+    function drawOval(g, cx, cy, label, isPk) {
+      const text = String(label);
+      const rx = Math.max(48, text.length * 4.2 + 16);
+      const ry = 16;
+      g.appendChild(svgEl("ellipse", {
+        cx, cy, rx, ry,
+        fill: C.ovalFill, stroke: C.ovalStroke, "stroke-width": 1.4
+      }));
+      g.appendChild(svgEl("text", {
+        x: cx, y: cy,
+        fill: C.ovalStroke,
+        "font-family": "Source Sans 3, sans-serif",
+        "font-size": 11,
+        "font-weight": 600,
+        "text-anchor": "middle",
+        "dominant-baseline": "middle",
+        "text-decoration": isPk ? "underline" : "none"
+      }, text));
+      return { rx, ry };
+    }
+
+    function drawDiagram(cfg) {
+      const svg = svgEl("svg", {
+        viewBox: `0 0 ${cfg.w} ${cfg.h}`,
+        width: cfg.w, height: cfg.h,
+        "aria-label": cfg.title
+      });
+
+      for (const z of cfg.zones || []) {
+        svg.appendChild(svgEl("rect", {
+          x: z.x, y: z.y, width: z.w, height: z.h, rx: 12,
+          fill: C.zone, stroke: C.zoneLine, "stroke-width": 1.2
+        }));
+        svg.appendChild(svgEl("text", {
+          x: z.x + 16, y: z.y + 26,
+          fill: C.muted,
+          "font-family": "Source Sans 3, sans-serif",
+          "font-size": 12, "font-weight": 700,
+          "letter-spacing": "0.06em"
+        }, z.label.toUpperCase()));
+      }
+
+      const map = {};
+      for (const e of cfg.entities) {
+        map[e.id] = {
+          ...e,
+          kind: e.kind || "entity",
+          w: e.w || (e.kind === "assoc" ? 168 : 138),
+          h: e.h || (e.kind === "assoc" ? 56 : 44)
+        };
+      }
+      for (const r of cfg.rels) {
+        map[r.id] = { ...r, kind: "rel", w: r.w || 100, h: r.h || 46 };
+      }
+
+      const linksG = svgEl("g");
+      const nodesG = svgEl("g");
+      const attrsG = svgEl("g");
+      const labelsG = svgEl("g");
+      svg.appendChild(linksG);
+      svg.appendChild(nodesG);
+      svg.appendChild(attrsG);
+      svg.appendChild(labelsG);
+
+      for (const L of cfg.links) {
+        const a = map[L.from], b = map[L.to];
+        const p1 = sidePoint(a, L.fromSide || "r");
+        const p2 = sidePoint(b, L.toSide || "l");
+        linksG.appendChild(svgEl("path", {
+          d: orthoPath(p1.x, p1.y, p2.x, p2.y, L.route || "hv"),
+          fill: "none", stroke: C.line, "stroke-width": 1.7,
+          "stroke-dasharray": L.optional ? "5 4" : "0",
+          "stroke-linejoin": "round", "stroke-linecap": "round"
+        }));
+        if (L.cardFrom) {
+          labelsG.appendChild(svgEl("text", {
+            x: p1.x + (L.cfx || (L.fromSide === "r" ? 12 : L.fromSide === "l" ? -12 : 10)),
+            y: p1.y + (L.cfy || (L.fromSide === "b" ? 16 : -10)),
+            fill: C.ink, "font-family": "Source Sans 3, sans-serif",
+            "font-size": 13, "font-weight": 700,
+            "text-anchor": L.fromSide === "l" ? "end" : "start"
+          }, L.cardFrom));
+        }
+        if (L.cardTo) {
+          labelsG.appendChild(svgEl("text", {
+            x: p2.x + (L.ctx || (L.toSide === "l" ? -12 : L.toSide === "r" ? 12 : 10)),
+            y: p2.y + (L.cty || (L.toSide === "b" ? 16 : -10)),
+            fill: C.ink, "font-family": "Source Sans 3, sans-serif",
+            "font-size": 13, "font-weight": 700,
+            "text-anchor": L.toSide === "r" ? "start" : "end"
+          }, L.cardTo));
+        }
+      }
+
+      for (const e of cfg.entities) {
+        const n = map[e.id];
+        const g = svgEl("g", { transform: `translate(${n.x},${n.y})` });
+        const stroke = n.kind === "assoc" ? C.assocStroke : C.entityStroke;
+        const fill = n.kind === "assoc" ? C.assocFill : C.entityFill;
+
+        g.appendChild(svgEl("rect", {
+          x: -n.w / 2, y: -n.h / 2, width: n.w, height: n.h, rx: 7,
+          fill, stroke, "stroke-width": 2.2
+        }));
+
+        if (n.kind === "assoc") {
+          const dw = Math.min(n.w * 0.58, 96);
+          const dh = Math.min(n.h * 0.58, 34);
+          g.appendChild(svgEl("polygon", {
+            points: `0,${-dh / 2} ${dw / 2},0 0,${dh / 2} ${-dw / 2},0`,
+            fill: "#ffffff", stroke, "stroke-width": 1.6
+          }));
+        }
+
+        const lines = String(n.name).split("\n");
+        lines.forEach((line, i) => {
+          g.appendChild(svgEl("text", {
+            x: 0, y: (i - (lines.length - 1) / 2) * 14,
+            fill: stroke,
+            "font-family": "Source Sans 3, sans-serif",
+            "font-size": lines.length > 1 ? 12 : 14,
+            "font-weight": 700,
+            "text-anchor": "middle",
+            "dominant-baseline": "middle"
+          }, line));
+        });
+        nodesG.appendChild(g);
+
+        const attrs = n.attrs || (n.pk ? [{ name: n.pk, pk: true }] : []);
+        const dir = n.attrDir || (n.kind === "assoc" ? "b" : "r");
+        const slots = attrSlots(attrs.length, dir);
+        attrs.forEach((attr, i) => {
+          const s = slots[i] || { dx: 0, dy: 52 + i * 36, side: "b" };
+          let ax, ay, x1, y1, x2, y2;
+          if (s.side === "l" || s.side === "r") {
+            ax = n.x + s.dx;
+            ay = n.y + s.dy;
+            x1 = n.x + (s.side === "l" ? -n.w / 2 : n.w / 2);
+            y1 = n.y;
+            x2 = ax + (s.side === "l" ? 48 : -48);
+            y2 = ay;
+          } else if (s.side === "t") {
+            ax = n.x + s.dx;
+            ay = n.y - n.h / 2 + s.dy;
+            x1 = n.x; y1 = n.y - n.h / 2;
+            x2 = ax; y2 = ay + 16;
+          } else {
+            ax = n.x + s.dx;
+            ay = n.y + n.h / 2 + s.dy;
+            x1 = n.x; y1 = n.y + n.h / 2;
+            x2 = ax; y2 = ay - 16;
+          }
+          attrsG.appendChild(svgEl("line", {
+            x1, y1, x2, y2,
+            stroke: C.line, "stroke-width": 1.2
+          }));
+          const og = svgEl("g");
+          drawOval(og, ax, ay, attr.name, !!attr.pk);
+          attrsG.appendChild(og);
+        });
+      }
+
+      for (const r of cfg.rels) {
+        const n = map[r.id];
+        const g = svgEl("g", { transform: `translate(${n.x},${n.y})` });
+        g.appendChild(svgEl("polygon", {
+          points: `0,${-n.h / 2} ${n.w / 2},0 0,${n.h / 2} ${-n.w / 2},0`,
+          fill: C.relFill, stroke: C.relStroke, "stroke-width": 1.9
+        }));
+        const lines = String(n.name).split("\n");
+        lines.forEach((line, i) => {
+          g.appendChild(svgEl("text", {
+            x: 0, y: (i - (lines.length - 1) / 2) * 12,
+            fill: C.relStroke,
+            "font-family": "Source Sans 3, sans-serif",
+            "font-size": 12, "font-weight": 700,
+            "text-anchor": "middle", "dominant-baseline": "middle"
+          }, line));
+        });
+        nodesG.appendChild(g);
+      }
+
+      return svg;
+    }
+
+    const diagrams = [
+      {
+        id: "personal",
+        tab: "1. Personal",
+        title: "Módulo 1 · Personal y Clientes",
+        note: "Cliente opcional en venta · Empleado registra ventas, tiene asistencia y recibe nómina",
+        w: 1280,
+        h: 780,
+        zones: [
+          { x: 40, y: 40, w: 380, h: 700, label: "Personal" },
+          { x: 440, y: 40, w: 800, h: 700, label: "Clientes y ventas" }
+        ],
+        entities: [
+          { id: "Empleado", name: "Empleado", x: 230, y: 320, attrDir: "l", attrs: [{ name: "id_empleado", pk: true }] },
+          { id: "Asistencia", name: "Asistencia", x: 230, y: 120, attrDir: "l", attrs: [{ name: "id_asistencia", pk: true }] },
+          { id: "Nomina", name: "Nómina", x: 230, y: 540, attrDir: "l", attrs: [{ name: "id_nomina", pk: true }] },
+          { id: "Cliente", name: "Cliente", x: 600, y: 160, attrDir: "r", attrs: [{ name: "id_cliente", pk: true }] },
+          { id: "Venta", name: "Venta", x: 960, y: 320, attrDir: "r", attrs: [{ name: "id_venta", pk: true }] }
+        ],
+        rels: [
+          { id: "r1", name: "tiene", x: 230, y: 220 },
+          { id: "r2", name: "recibe", x: 230, y: 430 },
+          { id: "r3", name: "registra", x: 600, y: 320 },
+          { id: "r4", name: "realiza", x: 760, y: 220 }
+        ],
+        links: [
+          { from: "Empleado", to: "r1", fromSide: "t", toSide: "b", route: "v", cardFrom: "1" },
+          { from: "r1", to: "Asistencia", fromSide: "t", toSide: "b", route: "v", cardTo: "N" },
+          { from: "Empleado", to: "r2", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r2", to: "Nomina", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "Empleado", to: "r3", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r3", to: "Venta", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "Cliente", to: "r4", fromSide: "b", toSide: "t", route: "v", cardFrom: "1", optional: true },
+          { from: "r4", to: "Venta", fromSide: "b", toSide: "t", route: "vh", cardTo: "N", optional: true }
+        ]
+      },
+      {
+        id: "ventas",
+        tab: "2. Ventas/Compras",
+        title: "Módulo 2 · Ventas, Compras e Inventario",
+        note: "Asociativas = rectángulo con rombo · DetalleCompra conecta a Producto o Ingrediente · Movimientos XOR",
+        w: 1680,
+        h: 1180,
+        zones: [
+          { x: 40, y: 40, w: 1600, h: 560, label: "Ventas y compras" },
+          { x: 40, y: 620, w: 1600, h: 520, label: "Catálogo e inventario" }
+        ],
+        entities: [
+          { id: "Empleado", name: "Empleado", x: 140, y: 160, attrDir: "t", attrs: [{ name: "id_empleado", pk: true }] },
+          { id: "Venta", name: "Venta", x: 360, y: 160, attrDir: "t", attrs: [{ name: "id_venta", pk: true }] },
+          {
+            id: "DetalleVenta", name: "DetalleVenta", kind: "assoc", x: 680, y: 160, attrDir: "b",
+            attrs: [
+              { name: "id_detalle_venta", pk: true },
+              { name: "cantidad" },
+              { name: "precio_unitario" },
+              { name: "observaciones_preparacion" }
+            ]
+          },
+          { id: "Producto", name: "Producto", x: 1080, y: 160, attrDir: "t", attrs: [{ name: "id_producto", pk: true }] },
+          { id: "Proveedor", name: "Proveedor", x: 140, y: 400, attrDir: "l", attrs: [{ name: "id_proveedor", pk: true }] },
+          { id: "Compra", name: "Compra", x: 360, y: 400, attrDir: "b", attrs: [{ name: "id_compra", pk: true }] },
+          {
+            id: "DetalleCompra", name: "DetalleCompra", kind: "assoc", x: 680, y: 400, attrDir: "b",
+            attrs: [
+              { name: "id_detalle_compra", pk: true },
+              { name: "cantidad" },
+              { name: "precio_unitario" }
+            ]
+          },
+          { id: "Ingrediente", name: "Ingrediente", x: 1080, y: 420, attrDir: "r", attrs: [{ name: "id_ingrediente", pk: true }] },
+          {
+            id: "ProvProd", name: "Proveedor\nProducto", kind: "assoc", x: 360, y: 780, attrDir: "b",
+            attrs: [
+              { name: "id_proveedor", pk: true },
+              { name: "id_producto", pk: true },
+              { name: "precio_compra" },
+              { name: "codigo_producto_proveedor" }
+            ]
+          },
+          {
+            id: "ProdIng", name: "Producto\nIngrediente", kind: "assoc", x: 860, y: 780, attrDir: "b",
+            attrs: [
+              { name: "id_producto", pk: true },
+              { name: "id_ingrediente", pk: true },
+              { name: "cantidad_requerida" }
+            ]
+          },
+          { id: "Movimiento", name: "Movimiento\nInventario", x: 1400, y: 780, w: 150, h: 52, attrDir: "b", attrs: [{ name: "id_movimiento", pk: true }] }
+        ],
+        rels: [
+          { id: "r0", name: "registra", x: 250, y: 160, w: 96, h: 40 },
+          { id: "r1", name: "contiene", x: 520, y: 160 },
+          { id: "r2", name: "de", x: 880, y: 160, w: 72, h: 40 },
+          { id: "r3", name: "contiene", x: 520, y: 400 },
+          { id: "r4", name: "prod", x: 880, y: 320, w: 80, h: 40 },
+          { id: "r5", name: "ingr", x: 880, y: 480, w: 80, h: 40 },
+          { id: "r6", name: "suministra", x: 250, y: 400, w: 108, h: 44 },
+          { id: "r7", name: "registra", x: 250, y: 280, w: 100, h: 42 },
+          { id: "r8", name: "compuesto", x: 1080, y: 620, w: 108, h: 44 },
+          { id: "r8b", name: "usa", x: 960, y: 700, w: 72, h: 38 },
+          { id: "r9", name: "suministra", x: 140, y: 620, w: 108, h: 44 },
+          { id: "r9b", name: "de", x: 560, y: 700, w: 70, h: 38 },
+          { id: "r10", name: "ejecuta", x: 1400, y: 280, w: 96, h: 42 },
+          { id: "r11", name: "afecta", x: 1280, y: 620, w: 90, h: 40 },
+          { id: "r12", name: "afecta", x: 1280, y: 780, w: 90, h: 40 }
+        ],
+        links: [
+          { from: "Empleado", to: "r0", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r0", to: "Venta", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "Venta", to: "r1", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r1", to: "DetalleVenta", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "DetalleVenta", to: "r2", fromSide: "r", toSide: "l", route: "h", cardFrom: "N" },
+          { from: "r2", to: "Producto", fromSide: "r", toSide: "l", route: "h", cardTo: "1" },
+          { from: "Proveedor", to: "r6", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r6", to: "Compra", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "Empleado", to: "r7", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r7", to: "Compra", fromSide: "b", toSide: "t", route: "vh", cardTo: "N" },
+          { from: "Compra", to: "r3", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r3", to: "DetalleCompra", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "DetalleCompra", to: "r4", fromSide: "r", toSide: "l", route: "hv", cardFrom: "N", optional: true },
+          { from: "r4", to: "Producto", fromSide: "r", toSide: "b", route: "hv", cardTo: "1", optional: true },
+          { from: "DetalleCompra", to: "r5", fromSide: "r", toSide: "l", route: "hv", cardFrom: "N", optional: true },
+          { from: "r5", to: "Ingrediente", fromSide: "r", toSide: "l", route: "h", cardTo: "1", optional: true },
+          { from: "Producto", to: "r8", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r8", to: "ProdIng", fromSide: "l", toSide: "t", route: "vh", cardTo: "N" },
+          { from: "ProdIng", to: "r8b", fromSide: "r", toSide: "l", route: "h", cardFrom: "N" },
+          { from: "r8b", to: "Ingrediente", fromSide: "t", toSide: "b", route: "v", cardTo: "1" },
+          { from: "Proveedor", to: "r9", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r9", to: "ProvProd", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "ProvProd", to: "r9b", fromSide: "r", toSide: "l", route: "h", cardFrom: "N" },
+          { from: "r9b", to: "Producto", fromSide: "t", toSide: "l", route: "vh", cardTo: "1" },
+          { from: "Empleado", to: "r10", fromSide: "r", toSide: "l", route: "hv", cardFrom: "1" },
+          { from: "r10", to: "Movimiento", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "Producto", to: "r11", fromSide: "r", toSide: "t", route: "hv", cardFrom: "1", optional: true },
+          { from: "r11", to: "Movimiento", fromSide: "b", toSide: "l", route: "vh", cardTo: "N", optional: true },
+          { from: "Ingrediente", to: "r12", fromSide: "r", toSide: "l", route: "hv", cardFrom: "1", optional: true },
+          { from: "r12", to: "Movimiento", fromSide: "r", toSide: "l", route: "h", cardTo: "N", optional: true }
+        ]
+      },
+      {
+        id: "eventos",
+        tab: "3. Eventos",
+        title: "Módulo 3 · Eventos, Artistas y Promociones",
+        note: "Asociativas con atributos propios · Evento sin entrada · sin horario individual por artista",
+        w: 1320,
+        h: 820,
+        zones: [
+          { x: 40, y: 40, w: 1240, h: 740, label: "Eventos y promociones" }
+        ],
+        entities: [
+          { id: "Evento", name: "Evento", x: 220, y: 220, attrs: [{ name: "id_evento", pk: true }] },
+          {
+            id: "EventoArtista", name: "EventoArtista", kind: "assoc", x: 520, y: 220,
+            attrs: [
+              { name: "id_evento", pk: true },
+              { name: "id_artista", pk: true },
+              { name: "tipo_presentacion" },
+              { name: "pago_acordado" }
+            ]
+          },
+          { id: "Artista", name: "Artista", x: 860, y: 220, attrs: [{ name: "id_artista", pk: true }] },
+          { id: "Promocion", name: "Promoción", x: 860, y: 520, attrs: [{ name: "id_promocion", pk: true }] },
+          {
+            id: "EventoPromo", name: "Evento\nPromoción", kind: "assoc", x: 520, y: 420,
+            attrs: [
+              { name: "id_evento", pk: true },
+              { name: "id_promocion", pk: true },
+              { name: "hora_inicio" },
+              { name: "hora_fin" }
+            ]
+          },
+          {
+            id: "ProdPromo", name: "Producto\nPromoción", kind: "assoc", x: 1100, y: 360,
+            attrs: [
+              { name: "id_producto", pk: true },
+              { name: "id_promocion", pk: true }
+            ]
+          },
+          {
+            id: "VentaPromo", name: "Venta\nPromoción", kind: "assoc", x: 1100, y: 560,
+            attrs: [
+              { name: "id_venta", pk: true },
+              { name: "id_promocion", pk: true },
+              { name: "descuento_aportado" }
+            ]
+          },
+          { id: "Producto", name: "Producto", x: 1100, y: 180, attrs: [{ name: "id_producto", pk: true }] },
+          { id: "Venta", name: "Venta", x: 1100, y: 700, attrs: [{ name: "id_venta", pk: true }] }
+        ],
+        rels: [
+          { id: "r1", name: "participa", x: 360, y: 220, w: 104, h: 44 },
+          { id: "r2", name: "en", x: 700, y: 220, w: 72, h: 40 },
+          { id: "r3", name: "se vincula", x: 360, y: 340, w: 108, h: 44 },
+          { id: "r4", name: "en", x: 700, y: 480, w: 72, h: 40 },
+          { id: "r5", name: "aplica", x: 1100, y: 270, w: 90, h: 40 },
+          { id: "r6", name: "aplica", x: 1100, y: 630, w: 90, h: 40 }
+        ],
+        links: [
+          { from: "Evento", to: "r1", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r1", to: "EventoArtista", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "EventoArtista", to: "r2", fromSide: "r", toSide: "l", route: "h", cardFrom: "N" },
+          { from: "r2", to: "Artista", fromSide: "r", toSide: "l", route: "h", cardTo: "1" },
+          { from: "Evento", to: "r3", fromSide: "b", toSide: "l", route: "vh", cardFrom: "1" },
+          { from: "r3", to: "EventoPromo", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "EventoPromo", to: "r4", fromSide: "r", toSide: "l", route: "hv", cardFrom: "N" },
+          { from: "r4", to: "Promocion", fromSide: "r", toSide: "l", route: "h", cardTo: "1" },
+          { from: "Producto", to: "r5", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r5", to: "ProdPromo", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "ProdPromo", to: "Promocion", fromSide: "l", toSide: "r", route: "h", cardFrom: "N", cardTo: "1" },
+          { from: "Venta", to: "r6", fromSide: "t", toSide: "b", route: "v", cardFrom: "1" },
+          { from: "r6", to: "VentaPromo", fromSide: "t", toSide: "b", route: "v", cardTo: "N" },
+          { from: "VentaPromo", to: "Promocion", fromSide: "l", toSide: "b", route: "hv", cardFrom: "N", cardTo: "1" }
+        ]
+      },
+      {
+        id: "rag",
+        tab: "4. RAG",
+        title: "Módulo 4 · Núcleo RAG y Evaluación",
+        note: "Resultados asocia Consulta con Documento o Imagen · embeddings de texto, imagen y query",
+        w: 1400,
+        h: 920,
+        zones: [
+          { x: 40, y: 40, w: 340, h: 840, label: "Usuario" },
+          { x: 420, y: 40, w: 420, h: 840, label: "Recuperación" },
+          { x: 880, y: 40, w: 480, h: 840, label: "Fuentes y vectores" }
+        ],
+        entities: [
+          { id: "Usuario", name: "Usuario", x: 210, y: 160, attrs: [{ name: "id_usuario", pk: true }] },
+          { id: "Consulta", name: "Consulta", x: 210, y: 380, attrs: [{ name: "id_consulta", pk: true }] },
+          { id: "Evaluacion", name: "Evaluación", x: 210, y: 620, attrs: [{ name: "id_eval", pk: true }] },
+          {
+            id: "Resultados", name: "Resultados", kind: "assoc", x: 630, y: 380,
+            attrs: [
+              { name: "id_resultado", pk: true },
+              { name: "score_similitud" }
+            ]
+          },
+          { id: "Documento", name: "Documento", x: 1080, y: 180, attrs: [{ name: "id_doc", pk: true }] },
+          { id: "Imagen", name: "Imagen", x: 1080, y: 420, attrs: [{ name: "id_img", pk: true }] },
+          { id: "EmbTexto", name: "Embeddings\nTexto", x: 1080, y: 620, w: 150, h: 52, attrs: [{ name: "id_embedding", pk: true }] },
+          { id: "EmbImg", name: "Embeddings\nImagen", x: 1080, y: 780, w: 150, h: 52, attrs: [{ name: "id_embedding", pk: true }] },
+          { id: "QEmb", name: "Query\nEmbeddings", x: 630, y: 620, w: 150, h: 52, attrs: [{ name: "id_qemb", pk: true }] }
+        ],
+        rels: [
+          { id: "r1", name: "realiza", x: 210, y: 270 },
+          { id: "r2", name: "se_evalua", x: 210, y: 500, w: 108, h: 44 },
+          { id: "r3", name: "recupera", x: 420, y: 380 },
+          { id: "r4", name: "doc", x: 860, y: 260, w: 80, h: 40 },
+          { id: "r5", name: "img", x: 860, y: 460, w: 80, h: 40 },
+          { id: "r6", name: "contiene", x: 1080, y: 300 },
+          { id: "r7", name: "vectoriza", x: 1080, y: 520, w: 104, h: 42 },
+          { id: "r8", name: "vectoriza", x: 1080, y: 700, w: 104, h: 42 },
+          { id: "r9", name: "posee", x: 420, y: 520, w: 90, h: 40 }
+        ],
+        links: [
+          { from: "Usuario", to: "r1", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r1", to: "Consulta", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "Consulta", to: "r2", fromSide: "b", toSide: "t", route: "v", cardFrom: "1", optional: true },
+          { from: "r2", to: "Evaluacion", fromSide: "b", toSide: "t", route: "v", cardTo: "1" },
+          { from: "Consulta", to: "r3", fromSide: "r", toSide: "l", route: "h", cardFrom: "1" },
+          { from: "r3", to: "Resultados", fromSide: "r", toSide: "l", route: "h", cardTo: "N" },
+          { from: "Resultados", to: "r4", fromSide: "r", toSide: "l", route: "hv", cardFrom: "N", optional: true },
+          { from: "r4", to: "Documento", fromSide: "r", toSide: "l", route: "h", cardTo: "1", optional: true },
+          { from: "Resultados", to: "r5", fromSide: "r", toSide: "l", route: "hv", cardFrom: "N", optional: true },
+          { from: "r5", to: "Imagen", fromSide: "r", toSide: "l", route: "h", cardTo: "1", optional: true },
+          { from: "Documento", to: "r6", fromSide: "b", toSide: "t", route: "v", cardFrom: "1", optional: true },
+          { from: "r6", to: "Imagen", fromSide: "b", toSide: "t", route: "v", cardTo: "N", optional: true },
+          { from: "Documento", to: "r7", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r7", to: "EmbTexto", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "Imagen", to: "r8", fromSide: "b", toSide: "t", route: "v", cardFrom: "1" },
+          { from: "r8", to: "EmbImg", fromSide: "b", toSide: "t", route: "v", cardTo: "N" },
+          { from: "Consulta", to: "r9", fromSide: "r", toSide: "l", route: "hv", cardFrom: "1" },
+          { from: "r9", to: "QEmb", fromSide: "r", toSide: "l", route: "h", cardTo: "N" }
+        ]
+      }
+    ];
+
+    const main = document.getElementById("main");
+    const tabs = document.getElementById("tabs");
+    let zoom = 1;
+    let active = diagrams[0].id;
+
+    function render() {
+      main.innerHTML = "";
+      tabs.innerHTML = "";
+      diagrams.forEach((d) => {
+        const btn = document.createElement("button");
+        btn.textContent = d.tab;
+        btn.className = d.id === active ? "active" : "";
+        btn.onclick = () => { active = d.id; render(); };
+        tabs.appendChild(btn);
+
+        const panel = document.createElement("div");
+        panel.className = "panel" + (d.id === active ? " active" : "") + " print";
+
+        const sheet = document.createElement("div");
+        sheet.className = "sheet";
+        const head = document.createElement("div");
+        head.className = "sheet-head";
+        head.innerHTML = `<h2>${d.title}</h2><p>${d.note}</p>`;
+        sheet.appendChild(head);
+
+        const svg = drawDiagram(d);
+        svg.style.width = (d.w * zoom) + "px";
+        svg.style.height = (d.h * zoom) + "px";
+        sheet.appendChild(svg);
+        panel.appendChild(sheet);
+        main.appendChild(panel);
+      });
+      document.getElementById("zoomReset").textContent = Math.round(zoom * 100) + "%";
+    }
+
+    document.getElementById("zoomIn").onclick = () => { zoom = Math.min(1.5, +(zoom + 0.1).toFixed(1)); render(); };
+    document.getElementById("zoomOut").onclick = () => { zoom = Math.max(0.35, +(zoom - 0.1).toFixed(1)); render(); };
+    document.getElementById("zoomReset").onclick = () => { zoom = 1; render(); };
+    document.getElementById("printBtn").onclick = () => window.print();
+    render();
+  </script>
+</body>
+</html>
